@@ -6,3 +6,7 @@
 /pkg/
 /spec/reports/
 /tmp/
+
+# Tree-sitter parsers (platform-specific binaries)
+/parsers/
+/lib/typescript_to_zod/parsers/

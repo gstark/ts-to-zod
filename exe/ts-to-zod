@@ -1,0 +1,54 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "thor"
+require "typescript_to_zod"
+
+module TypeScriptToZod
+  class CLI < Thor
+    desc "convert INPUT [OUTPUT]", "Convert TypeScript file to Zod schemas"
+    option :stdout, type: :boolean, desc: "Output to stdout instead of file"
+    option :no_imports, type: :boolean, desc: "Skip import statement"
+    option :no_export, type: :boolean, desc: "Don't export schemas"
+
+    def convert(input, output = nil)
+      unless File.exist?(input)
+        warn "Error: File not found: #{input}"
+        exit 1
+      end
+
+      output ||= default_output_path(input) unless options[:stdout]
+
+      result = TypeScriptToZod.convert_file(
+        input,
+        output_path: options[:stdout] ? nil : output,
+        include_imports: !options[:no_imports],
+        export_schemas: !options[:no_export]
+      )
+
+      if options[:stdout]
+        puts result.code
+      else
+        puts "Generated #{output}"
+      end
+    rescue TypeScriptToZod::Error => e
+      warn "Error: #{e.message}"
+      exit 1
+    end
+
+    desc "version", "Show version"
+    def version
+      puts "ts-to-zod #{TypeScriptToZod::VERSION}"
+    end
+
+    default_task :convert
+
+    private
+
+    def default_output_path(input)
+      input.sub(/\.tsx?$/, ".zod.ts")
+    end
+  end
+end
+
+TypeScriptToZod::CLI.start(ARGV)
