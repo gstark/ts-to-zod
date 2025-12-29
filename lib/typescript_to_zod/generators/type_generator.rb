@@ -1,8 +1,26 @@
 # frozen_string_literal: true
 
+# Generator for individual type expressions.
+#
+# Converts TypeScript type nodes into their Zod equivalents. This is the
+# core type conversion logic used by all declaration generators.
+
 module TypeScriptToZod
   module Generators
+    # Generates Zod type expressions from AST type nodes.
+    #
+    # Handles all supported type kinds: primitives, arrays, unions, objects,
+    # literals, and references to other schemas.
+    #
+    # @example Primitive type
+    #   TypeGenerator.generate(PrimitiveType.new(name: "string"))
+    #   # => "z.string()"
+    #
+    # @example Array type
+    #   TypeGenerator.generate(ArrayType.new(element_type: PrimitiveType.new(name: "number")))
+    #   # => "z.array(z.number())"
     class TypeGenerator
+      # Maps TypeScript primitive type names to their Zod equivalents.
       PRIMITIVE_MAP = {
         "string" => "z.string()",
         "number" => "z.number()",
@@ -16,14 +34,31 @@ module TypeScriptToZod
         "bigint" => "z.bigint()"
       }.freeze
 
+      # Class-level convenience method for generating type code.
+      #
+      # @param type_node [Object] The AST type node to convert
+      # @param registry [Hash] Type registry (currently unused)
+      # @param indent [Integer] Current indentation level for formatting
+      # @return [String] The generated Zod type expression
       def self.generate(type_node, registry = {}, indent: 0)
         new(registry).generate(type_node, indent: indent)
       end
 
+      # Creates a new type generator.
+      #
+      # @param registry [Hash] Type registry (currently unused)
       def initialize(registry = {})
         @registry = registry
       end
 
+      # Generates Zod code for a type node.
+      #
+      # Dispatches to the appropriate generation method based on type kind.
+      # Returns z.unknown() for nil or unrecognized types.
+      #
+      # @param type_node [Object] The AST type node to convert
+      # @param indent [Integer] Current indentation level
+      # @return [String] The generated Zod type expression
       def generate(type_node, indent: 0)
         return "z.unknown()" unless type_node
 
@@ -47,10 +82,22 @@ module TypeScriptToZod
 
       private
 
+      # Generates indentation string for the given level.
+      #
+      # @param level [Integer] Indentation level (2 spaces per level)
+      # @return [String] The indentation string
       def indent_str(level)
         "  " * level
       end
 
+      # Generates Zod array type code.
+      #
+      # For simple element types, generates inline: z.array(element)
+      # For object element types, generates multi-line for readability.
+      #
+      # @param type_node [AST::Types::ArrayType] The array type
+      # @param indent [Integer] Current indentation level
+      # @return [String] The z.array() code
       def generate_array(type_node, indent)
         element = type_node.element_type
         if element.is_a?(AST::Types::ObjectType) && !element.properties.empty?
@@ -61,6 +108,14 @@ module TypeScriptToZod
         end
       end
 
+      # Generates Zod union type code.
+      #
+      # Detects nullable/optional patterns and uses appropriate modifiers.
+      # Otherwise generates z.union([...]) with all constituent types.
+      #
+      # @param type_node [AST::Types::UnionType] The union type
+      # @param indent [Integer] Current indentation level
+      # @return [String] The z.union() code or type with modifiers
       def generate_union(type_node, indent)
         if type_node.nullable? || type_node.optional?
           generate_nullable_union(type_node, indent)
@@ -71,6 +126,14 @@ module TypeScriptToZod
         end
       end
 
+      # Formats a union based on the number of types.
+      #
+      # Unions with more than 3 types are formatted across multiple lines
+      # for improved readability.
+      #
+      # @param types [Array<String>] The generated type strings
+      # @param indent [Integer] Current indentation level
+      # @return [String] The formatted z.union() code
       def format_union(types, indent)
         if types.length > 3
           inner = types.map { |type| "#{indent_str(indent + 1)}#{type}" }.join(",\n")
@@ -80,6 +143,13 @@ module TypeScriptToZod
         end
       end
 
+      # Flattens nested union types for cleaner output.
+      #
+      # Recursively unwraps non-nullable union types to produce a flat
+      # list of constituent types.
+      #
+      # @param types [Array] The union's constituent types
+      # @return [Array] Flattened list of types
       def flatten_union_types(types)
         types.flat_map do |type|
           if type.is_a?(AST::Types::UnionType) && !type.nullable? && !type.optional?
@@ -90,6 +160,14 @@ module TypeScriptToZod
         end
       end
 
+      # Generates code for nullable/optional unions.
+      #
+      # Extracts the non-null types, generates their union (or single type),
+      # then appends .optional() and/or .nullable() as needed.
+      #
+      # @param type_node [AST::Types::UnionType] The nullable/optional union
+      # @param indent [Integer] Current indentation level
+      # @return [String] The type code with modifiers
       def generate_nullable_union(type_node, indent)
         non_null = type_node.non_null_types
         flattened = flatten_union_types(non_null)
@@ -106,6 +184,14 @@ module TypeScriptToZod
         base
       end
 
+      # Generates Zod object type code.
+      #
+      # Creates a z.object({...}) with all properties properly formatted.
+      # Empty objects produce z.object({}).
+      #
+      # @param type_node [AST::Types::ObjectType] The object type
+      # @param indent [Integer] Current indentation level
+      # @return [String] The z.object() code
       def generate_object(type_node, indent)
         if type_node.properties.empty?
           "z.object({})"
@@ -119,6 +205,10 @@ module TypeScriptToZod
         end
       end
 
+      # Generates Zod literal type code.
+      #
+      # @param type_node [AST::Types::LiteralType] The literal type
+      # @return [String] The z.literal() code
       def generate_literal(type_node)
         case type_node.value_type
         when :string
@@ -130,6 +220,10 @@ module TypeScriptToZod
         end
       end
 
+      # Converts a TypeScript type name to a schema reference.
+      #
+      # @param name [String] The type name
+      # @return [String] The schema variable name
       def to_schema_name(name)
         name[0].downcase + name[1..] + "Schema"
       end
