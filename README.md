@@ -260,3 +260,7 @@ MIT License. See [LICENSE.txt](LICENSE.txt).
 ## Code of Conduct
 
 See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+## Credits
+
+This gem is a Ruby port inspired by [ts-to-zod](https://github.com/fabien0102/ts-to-zod) by [Fabien Bernard](https://github.com/fabien0102). The original TypeScript/JavaScript implementation provides the same functionality for Node.js projects.
