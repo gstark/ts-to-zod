@@ -66,14 +66,14 @@ module TypeScriptToZod
           generate_nullable_union(type_node, indent)
         else
           flattened = flatten_union_types(type_node.types)
-          types = flattened.map { |t| generate(t, indent: indent + 1) }
+          types = flattened.map { |type| generate(type, indent: indent + 1) }
           format_union(types, indent)
         end
       end
 
       def format_union(types, indent)
         if types.length > 3
-          inner = types.map { |t| "#{indent_str(indent + 1)}#{t}" }.join(",\n")
+          inner = types.map { |type| "#{indent_str(indent + 1)}#{type}" }.join(",\n")
           "z.union([\n#{inner}\n#{indent_str(indent)}])"
         else
           "z.union([#{types.join(", ")}])"
@@ -97,7 +97,7 @@ module TypeScriptToZod
         base = if flattened.length == 1
           generate(flattened.first, indent: indent)
         else
-          types = flattened.map { |t| generate(t, indent: indent + 1) }
+          types = flattened.map { |type| generate(type, indent: indent + 1) }
           format_union(types, indent)
         end
 

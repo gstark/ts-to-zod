@@ -1,16 +1,13 @@
 # frozen_string_literal: true
 
 module TypeScriptToZod
-  class Result
-    attr_reader :code, :declarations
-
+  Result = Data.define(:code, :declarations) do
     def initialize(code:, declarations: [])
-      @code = code
-      @declarations = declarations
+      super
     end
 
     def to_s
-      @code
+      code
     end
   end
 end

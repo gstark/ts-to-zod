@@ -2,26 +2,19 @@
 
 module TypeScriptToZod
   module AST
-    class EnumDeclaration
-      attr_reader :name, :members, :exported
-
-      def initialize(name:, members:, exported: false)
-        @name = name
-        @members = members
-        @exported = exported
-      end
-
-      def exported?
-        @exported
+    EnumMember = Data.define(:name, :value) do
+      def initialize(name:, value: nil)
+        super
       end
     end
 
-    class EnumMember
-      attr_reader :name, :value
+    EnumDeclaration = Data.define(:name, :members, :exported) do
+      def initialize(name:, members:, exported: false)
+        super
+      end
 
-      def initialize(name:, value: nil)
-        @name = name
-        @value = value
+      def exported?
+        exported
       end
     end
   end

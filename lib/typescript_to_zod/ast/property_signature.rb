@@ -2,17 +2,13 @@
 
 module TypeScriptToZod
   module AST
-    class PropertySignature
-      attr_reader :name, :type, :optional
-
+    PropertySignature = Data.define(:name, :type, :optional) do
       def initialize(name:, type:, optional: false)
-        @name = name
-        @type = type
-        @optional = optional
+        super
       end
 
       def optional?
-        @optional
+        optional
       end
     end
   end

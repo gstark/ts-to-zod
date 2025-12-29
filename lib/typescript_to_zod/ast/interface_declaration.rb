@@ -2,17 +2,13 @@
 
 module TypeScriptToZod
   module AST
-    class InterfaceDeclaration
-      attr_reader :name, :properties, :exported
-
+    InterfaceDeclaration = Data.define(:name, :properties, :exported) do
       def initialize(name:, properties:, exported: false)
-        @name = name
-        @properties = properties
-        @exported = exported
+        super
       end
 
       def exported?
-        @exported
+        exported
       end
     end
   end

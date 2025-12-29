@@ -3,13 +3,7 @@
 module TypeScriptToZod
   module AST
     module Types
-      class ReferenceType
-        attr_reader :name
-
-        def initialize(name:)
-          @name = name
-        end
-      end
+      ReferenceType = Data.define(:name)
     end
   end
 end

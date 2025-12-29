@@ -2,17 +2,13 @@
 
 module TypeScriptToZod
   module AST
-    class TypeAliasDeclaration
-      attr_reader :name, :type, :exported
-
+    TypeAliasDeclaration = Data.define(:name, :type, :exported) do
       def initialize(name:, type:, exported: false)
-        @name = name
-        @type = type
-        @exported = exported
+        super
       end
 
       def exported?
-        @exported
+        exported
       end
     end
   end

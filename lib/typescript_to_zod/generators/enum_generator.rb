@@ -16,11 +16,11 @@ module TypeScriptToZod
       private
 
       def string_enum?
-        @declaration.members.all? { |m| m.value.is_a?(String) }
+        @declaration.members.all? { |member| member.value.is_a?(String) }
       end
 
       def generate_string_enum(schema_name)
-        values = @declaration.members.map { |m| "\"#{m.value || m.name}\"" }
+        values = @declaration.members.map { |member| "\"#{member.value || member.name}\"" }
         "#{export_prefix}const #{schema_name} = z.enum([#{values.join(", ")}]);"
       end
 

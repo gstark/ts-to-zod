@@ -3,15 +3,9 @@
 module TypeScriptToZod
   module AST
     module Types
-      class PrimitiveType
-        attr_reader :name
+      PRIMITIVES = %w[string number boolean null undefined any unknown void never bigint].freeze
 
-        PRIMITIVES = %w[string number boolean null undefined any unknown void never bigint].freeze
-
-        def initialize(name:)
-          @name = name
-        end
-
+      PrimitiveType = Data.define(:name) do
         def self.primitive?(name)
           PRIMITIVES.include?(name)
         end

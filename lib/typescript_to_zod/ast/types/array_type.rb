@@ -3,13 +3,7 @@
 module TypeScriptToZod
   module AST
     module Types
-      class ArrayType
-        attr_reader :element_type
-
-        def initialize(element_type:)
-          @element_type = element_type
-        end
-      end
+      ArrayType = Data.define(:element_type)
     end
   end
 end

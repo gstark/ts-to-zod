@@ -40,14 +40,14 @@ module TypeScriptToZod
 
     def topological_sort(declarations)
       declaration_names = declarations.map(&:name).to_set
-      dependencies = declarations.to_h { |d| [d.name, extract_dependencies(d) & declaration_names] }
+      dependencies = declarations.to_h { |declaration| [declaration.name, extract_dependencies(declaration) & declaration_names] }
 
       sorted = []
       sorted_names = Set.new
       remaining = declarations.dup
 
       until remaining.empty?
-        ready = remaining.find { |d| (dependencies[d.name] - sorted_names).empty? }
+        ready = remaining.find { |declaration| (dependencies[declaration.name] - sorted_names).empty? }
 
         if ready.nil?
           sorted.concat(remaining)
@@ -65,7 +65,7 @@ module TypeScriptToZod
     def extract_dependencies(declaration)
       case declaration
       when AST::InterfaceDeclaration
-        declaration.properties.flat_map { |p| collect_references(p.type) }.to_set
+        declaration.properties.flat_map { |property| collect_references(property.type) }.to_set
       when AST::TypeAliasDeclaration
         collect_references(declaration.type).to_set
       when AST::EnumDeclaration
@@ -84,9 +84,9 @@ module TypeScriptToZod
       when AST::Types::ArrayType
         collect_references(type_node.element_type)
       when AST::Types::UnionType
-        type_node.types.flat_map { |t| collect_references(t) }
+        type_node.types.flat_map { |type| collect_references(type) }
       when AST::Types::ObjectType
-        type_node.properties.flat_map { |p| collect_references(p.type) }
+        type_node.properties.flat_map { |property| collect_references(property.type) }
       else
         []
       end
