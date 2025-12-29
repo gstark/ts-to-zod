@@ -16,26 +16,26 @@ module TypeScriptToZod
         "bigint" => "z.bigint()"
       }.freeze
 
-      def self.generate(type_node, registry = {})
-        new(registry).generate(type_node)
+      def self.generate(type_node, registry = {}, indent: 0)
+        new(registry).generate(type_node, indent: indent)
       end
 
       def initialize(registry = {})
         @registry = registry
       end
 
-      def generate(type_node)
+      def generate(type_node, indent: 0)
         return "z.unknown()" unless type_node
 
         case type_node
         when AST::Types::PrimitiveType
           PRIMITIVE_MAP[type_node.name] || "z.unknown()"
         when AST::Types::ArrayType
-          "z.array(#{generate(type_node.element_type)})"
+          generate_array(type_node, indent)
         when AST::Types::UnionType
-          generate_union(type_node)
+          generate_union(type_node, indent)
         when AST::Types::ObjectType
-          generate_object(type_node)
+          generate_object(type_node, indent)
         when AST::Types::LiteralType
           generate_literal(type_node)
         when AST::Types::ReferenceType
@@ -47,46 +47,82 @@ module TypeScriptToZod
 
       private
 
-      def generate_union(type_node)
-        if type_node.nullable? || type_node.optional?
-          generate_nullable_union(type_node)
+      def indent_str(level)
+        "  " * level
+      end
+
+      def generate_array(type_node, indent)
+        element = type_node.element_type
+        if element.is_a?(AST::Types::ObjectType) && !element.properties.empty?
+          inner = generate_object(element, indent + 1)
+          "z.array(\n#{indent_str(indent + 1)}#{inner}\n#{indent_str(indent)})"
         else
-          types = type_node.types.map { |t| generate(t) }
+          "z.array(#{generate(element, indent: indent)})"
+        end
+      end
+
+      def generate_union(type_node, indent)
+        if type_node.nullable? || type_node.optional?
+          generate_nullable_union(type_node, indent)
+        else
+          flattened = flatten_union_types(type_node.types)
+          types = flattened.map { |t| generate(t, indent: indent + 1) }
+          format_union(types, indent)
+        end
+      end
+
+      def format_union(types, indent)
+        if types.length > 3
+          inner = types.map { |t| "#{indent_str(indent + 1)}#{t}" }.join(",\n")
+          "z.union([\n#{inner}\n#{indent_str(indent)}])"
+        else
           "z.union([#{types.join(", ")}])"
         end
       end
 
-      def generate_nullable_union(type_node)
-        non_null = type_node.non_null_types
+      def flatten_union_types(types)
+        types.flat_map do |type|
+          if type.is_a?(AST::Types::UnionType) && !type.nullable? && !type.optional?
+            flatten_union_types(type.types)
+          else
+            [type]
+          end
+        end
+      end
 
-        base = if non_null.length == 1
-          generate(non_null.first)
+      def generate_nullable_union(type_node, indent)
+        non_null = type_node.non_null_types
+        flattened = flatten_union_types(non_null)
+
+        base = if flattened.length == 1
+          generate(flattened.first, indent: indent)
         else
-          "z.union([#{non_null.map { |t| generate(t) }.join(", ")}])"
+          types = flattened.map { |t| generate(t, indent: indent + 1) }
+          format_union(types, indent)
         end
 
-        base = "#{base}.nullable()" if type_node.nullable?
         base = "#{base}.optional()" if type_node.optional?
+        base = "#{base}.nullable()" if type_node.nullable?
         base
       end
 
-      def generate_object(type_node)
+      def generate_object(type_node, indent)
         if type_node.properties.empty?
           "z.object({})"
         else
           props = type_node.properties.map do |prop|
-            code = generate(prop.type)
+            code = generate(prop.type, indent: indent + 1)
             code = "#{code}.optional()" if prop.optional?
-            "#{prop.name}: #{code}"
+            "#{indent_str(indent + 1)}#{prop.name}: #{code}"
           end
-          "z.object({ #{props.join(", ")} })"
+          "z.object({\n#{props.join(",\n")}\n#{indent_str(indent)}})"
         end
       end
 
       def generate_literal(type_node)
         case type_node.value_type
         when :string
-          "z.literal(\"#{type_node.value}\")"
+          "z.literal('#{type_node.value}')"
         when :number, :boolean
           "z.literal(#{type_node.value})"
         else

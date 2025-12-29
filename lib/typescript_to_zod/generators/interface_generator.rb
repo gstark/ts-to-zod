@@ -18,10 +18,10 @@ module TypeScriptToZod
 
       def generate_properties
         @declaration.properties.map do |prop|
-          type_code = TypeGenerator.generate(prop.type, @type_registry)
+          type_code = TypeGenerator.generate(prop.type, @type_registry, indent: 1)
           type_code = "#{type_code}.optional()" if prop.optional?
-          "  #{prop.name}: #{type_code},"
-        end.join("\n")
+          "  #{prop.name}: #{type_code}"
+        end.join(",\n")
       end
     end
   end
